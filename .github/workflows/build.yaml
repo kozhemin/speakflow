@@ -62,14 +62,24 @@ jobs:
           APP_DESCRIPTION: ${{ steps.info.outputs.description }}
           APP_URL: ${{ steps.info.outputs.url }}
         run: |
-          echo "image_name=${APP_IMAGE##*/}" >> "$GITHUB_OUTPUT"
-          echo "registry_prefix=${APP_IMAGE%/*}" >> "$GITHUB_OUTPUT"
-          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "name=${APP_NAME}" >> "$GITHUB_OUTPUT"
-          echo "description=${APP_DESCRIPTION}" >> "$GITHUB_OUTPUT"
-          if [[ -n "$APP_URL" && "$APP_URL" != "null" ]]; then
-            echo "url=${APP_URL}" >> "$GITHUB_OUTPUT"
-          fi
+          python3 - <<'PYTHON'
+          import json
+          import os
+          # helpers/info отдаёт значения как JSON, включая кавычки строк.
+          image = json.loads(os.environ['APP_IMAGE'])
+          fields = {
+              'image_name': image.rsplit('/', 1)[1],
+              'registry_prefix': image.rsplit('/', 1)[0],
+              'version': json.loads(os.environ['APP_VERSION']),
+              'name': json.loads(os.environ['APP_NAME']),
+              'description': json.loads(os.environ['APP_DESCRIPTION']),
+              'url': json.loads(os.environ['APP_URL']),
+          }
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              for key, value in fields.items():
+                  if value is not None:
+                      output.write(f'{key}={value}\n')
+          PYTHON
 
       - name: Prepare build matrix
         id: matrix

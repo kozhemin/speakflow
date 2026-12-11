@@ -1,6 +1,8 @@
 name: SpeakFlow
-version: "0.1.1"
+version: "0.1.2"
 slug: speakflow
+url: "https://github.com/kozhemin/speakflow"
+image: "ghcr.io/kozhemin/speakflow"
 description: "Диктовка через Yandex SpeechKit с коррекцией OpenRouter"
 arch:
   - aarch64

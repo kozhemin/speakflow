@@ -4,9 +4,11 @@
 
 ## Установка в Home Assistant
 
-Для работы без контейнера на компьютере установите SpeakFlow как локальное дополнение на устройство Home Assistant OS. Упаковка: `python3 bin/package-addon`. Архив `dist/speakflow-addon.tar.gz` распакуйте в `/addons` на устройстве HA, затем установите SpeakFlow из раздела локальных дополнений магазина. Ключи задаются в конфигурации дополнения; доступны автозапуск, Watchdog и интерфейс через Ingress.
+Добавьте репозиторий `https://github.com/kozhemin/speakflow` в магазине приложений Home Assistant (**⋮ → Репозитории**), затем установите **SpeakFlow**. Готовые образы для amd64/aarch64 публикуются GitHub Actions в GHCR. В конфигурации приложения укажите ключи Yandex SpeechKit и при необходимости OpenRouter, запустите приложение и включите Watchdog.
 
-Подробные шаги и обновление — в [DOCS.md](DOCS.md). Для микрофона открывайте Home Assistant по HTTPS. CLI/MCP через Ingress не подключаются; они требуют прежнего локального сервиса. Черновики и словарь с localhost нужно перенести отдельно.
+[Добавить репозиторий в Home Assistant](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fkozhemin%2Fspeakflow)
+
+Подробные шаги, первая публикация и обновление — в [документации](speakflow/DOCS.md). Для микрофона открывайте Home Assistant по HTTPS. CLI/MCP через Ingress не подключаются; они требуют прежнего локального сервиса. Черновики и словарь с localhost нужно перенести отдельно.
 
 ## Запуск
 

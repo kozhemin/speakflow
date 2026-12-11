@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Собрать дополнение Home Assistant без .env и локальных зависимостей."""
 import argparse
+import io
 from pathlib import Path
 import tarfile
 
@@ -9,14 +10,14 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('output', nargs='?', default=str(project / 'dist/speakflow-addon.tar.gz'))
 output = Path(parser.parse_args().output).expanduser().resolve()
 files = [
-    'config.yaml', 'Dockerfile', '.dockerignore', 'package.json', 'package-lock.json',
+    'speakflow/config.yaml', 'Dockerfile', '.dockerignore', 'package.json', 'package-lock.json',
     'start.mjs', 'server.mjs', 'speechkit.mjs', 'speechkit.proto', 'openrouter.mjs',
-    'DOCS.md', 'CHANGELOG.md', 'icon.png',
+    'speakflow/DOCS.md', 'speakflow/CHANGELOG.md', 'speakflow/icon.png',
     'public/index.html', 'public/app.js', 'public/styles.css',
     'public/pcm-worklet.js', 'public/dictionary.js',
     'public/favicon.svg', 'public/favicon.png', 'public/favicon.ico',
     'public/apple-touch-icon.png',
-    'translations/ru.yaml',
+    'speakflow/translations/ru.yaml',
 ]
 for name in files:
     source = project / name
@@ -27,5 +28,15 @@ if output in [project / name for name in files]:
 output.parent.mkdir(parents=True, exist_ok=True)
 with tarfile.open(output, 'w:gz') as archive:
     for name in files:
-        archive.add(project / name, arcname=f'speakflow/{name}', recursive=False)
+        relative = name.removeprefix('speakflow/')
+        if relative == 'config.yaml':
+            content = (project / name).read_text()
+            content = '\n'.join(line for line in content.splitlines() if not line.startswith('image:')) + '\n'
+            data = content.encode()
+            info = tarfile.TarInfo('speakflow/config.yaml')
+            info.size = len(data)
+            info.mode = 0o644
+            archive.addfile(info, io.BytesIO(data))
+        else:
+            archive.add(project / name, arcname=f'speakflow/{relative}', recursive=False)
 print(output)

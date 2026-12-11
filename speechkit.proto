@@ -1,0 +1,54 @@
+syntax = "proto3";
+package speechkit.stt.v3;
+
+// Минимальная схема используемых полей SpeechKit API v3.
+// Номера полей и путь RPC соответствуют официальному контракту:
+// https://github.com/yandex-cloud/cloudapi/tree/master/yandex/cloud/ai/stt/v3
+// Неиспользуемые поля ответов protobuf пропускает.
+service Recognizer {
+  rpc RecognizeStreaming(stream StreamingRequest) returns (stream StreamingResponse);
+}
+message RawAudio {
+  int32 audio_encoding = 1; // LINEAR16_PCM = 1
+  int64 sample_rate_hertz = 2;
+  int64 audio_channel_count = 3;
+}
+message AudioFormatOptions { RawAudio raw_audio = 1; }
+message TextNormalizationOptions {
+  int32 text_normalization = 1; // TEXT_NORMALIZATION_ENABLED = 1
+  bool profanity_filter = 2;
+  bool literature_text = 3;
+}
+message LanguageRestrictionOptions {
+  int32 restriction_type = 1; // WHITELIST = 1
+  repeated string language_code = 2;
+}
+message RecognitionModelOptions {
+  string model = 1;
+  AudioFormatOptions audio_format = 2;
+  TextNormalizationOptions text_normalization = 3;
+  LanguageRestrictionOptions language_restriction = 4;
+  int32 audio_processing_type = 5; // FULL_DATA = 2
+}
+message StreamingOptions { RecognitionModelOptions recognition_model = 1; }
+message AudioChunk { bytes data = 1; }
+message StreamingRequest {
+  oneof event {
+    StreamingOptions session_options = 1;
+    AudioChunk chunk = 2;
+  }
+}
+message Alternative { string text = 2; }
+message AlternativeUpdate { repeated Alternative alternatives = 1; }
+message AudioCursors { int64 final_index = 5; }
+message FinalRefinement {
+  int64 final_index = 1;
+  AlternativeUpdate normalized_text = 2;
+}
+message StreamingResponse {
+  AudioCursors audio_cursors = 2;
+  oneof event {
+    AlternativeUpdate final = 5;
+    FinalRefinement final_refinement = 7;
+  }
+}

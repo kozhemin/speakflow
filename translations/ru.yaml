@@ -1,0 +1,16 @@
+configuration:
+  yandex_api_key:
+    name: API-ключ Yandex SpeechKit
+    description: "Секретное значение ключа сервисного аккаунта. Имеет приоритет над IAM-токеном."
+  yandex_iam_token:
+    name: IAM-токен Яндекса
+    description: "Альтернатива API-ключу. Требует ID каталога; токен нужно обновлять по истечении срока действия."
+  yandex_folder_id:
+    name: ID каталога Яндекса
+    description: "Нужен только для пользовательского IAM-токена."
+  openrouter_api_key:
+    name: API-ключ OpenRouter
+    description: "Необязательно. Пустое значение отключает коррекцию; с ключом текст отправляется в OpenRouter."
+  openrouter_model:
+    name: Модель OpenRouter
+    description: "Модель с поддержкой структурированного JSON-ответа и отключения рассуждений."

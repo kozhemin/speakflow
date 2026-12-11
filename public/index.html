@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101619">
+  <title>Speakflow — мысли голосом</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="./favicon.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./" aria-label="Speakflow, главная"><span class="brand-icon">≋</span> speakflow<span class="brand-dot">.</span></a>
+    <span id="connection" class="connection">Подключаем…</span>
+    <button id="billing-summary" class="quiet billing-summary" title="Примерная стоимость за текущую сессию">≈ 0,00 ₽</button>
+    <button id="open-settings" class="quiet settings-button" aria-label="Открыть настройки">Настройки</button>
+  </header>
+  <main>
+    <section id="agent-panel" class="agent-panel" hidden><p id="agent-prompt"></p><div class="actions"><button id="cancel-agent" class="quiet">Отменить</button><button id="send-agent" class="primary">Передать агенту</button></div></section>
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="workspace" aria-label="Диктовка">
+      <div class="recorder-panel">
+        <button id="record" class="record" aria-label="Начать запись" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg></button>
+        <div class="record-info"><span id="record-title">Начать запись</span><span id="record-state" aria-live="polite">Микрофон выключен</span></div>
+        <div id="wave" class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <span id="timer" class="timer">00:00</span>
+      </div>
+      <label class="sr-only" for="transcript">Текст расшифровки</label>
+      <textarea id="transcript" placeholder="Нажмите на микрофон и говорите…" spellcheck="true"></textarea>
+      <div class="editor-footer"><span id="count">0 слов · 0 символов</span><div class="actions"><button id="download" class="quiet">Скачать .txt</button><button id="clear" class="quiet">Очистить</button><button id="copy" class="primary">Копировать</button></div></div>
+    </section>
+  </main>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-header"><h2 id="settings-title">Настройки</h2><button id="close-settings" class="quiet" aria-label="Закрыть настройки">Закрыть</button></div>
+    <div class="dialog-body">
+    <details id="billing-settings" class="setup"><summary>Оценка за текущую сессию<span>＋</span></summary><div class="billing-body"><dl id="billing-values"><div><dt>Время записи</dt><dd id="session-duration">00:00</dd></div><div><dt>Распознано слов</dt><dd id="session-words">0</dd></div><div><dt>Примерная стоимость</dt><dd id="session-cost">≈ 0,00 ₽</dd></div></dl><label class="price-label" for="session-price">Тариф, ₽ за 15 секунд</label><input id="session-price" class="price-input" type="number" min="0" step="0.0001" value="0.1626"><p>Оценка по времени записи: каждая запись округляется вверх до 15 секунд. Без учёта скидок, грантов, повторных отправок и стоимости OpenRouter. Это не фактические списания.</p><p>Счётчик и тариф действуют только до обновления страницы. Данные не сохраняются и из биллинга не запрашиваются. Очистка текста не сбрасывает счётчик сессии.</p><a href="https://aistudio.yandex.ru/ru/docs/speechkit/pricing" target="_blank" rel="noreferrer">Тарифы SpeechKit</a></div></details>
+    <details id="recognition-comparison" class="dictionary setup" hidden><summary>Последний фрагмент: ответ SpeechKit и исправления<span>＋</span></summary><div class="setup-grid"><div><h3>Ответ SpeechKit</h3><p id="recognition-source" class="recognition-text"></p></div><div><h3>После LLM</h3><p id="recognition-llm" class="recognition-text"></p></div><div><h3>Итог после словаря</h3><p id="recognition-corrected" class="recognition-text"></p></div></div><p id="recognition-status" role="status"></p><button id="recognition-undo" class="quiet" hidden>Отменить LLM-коррекцию последнего фрагмента</button></details>
+    <details class="dictionary setup"><summary>Пунктуация и словарь терминов<span>＋</span></summary><div class="dictionary-body"><p>Пунктуацию расставляет SpeechKit — на паузах возможны лишние точки. Словарь исправляет только перечисленные варианты терминов. Новые записи исправляются автоматически; для существующего текста используйте кнопку ниже.</p><label class="dictionary-toggle"><input id="dictionary-enabled" type="checkbox" checked> Исправлять термины по словарю</label><label for="dictionary-text">Варианты через запятую, затем =&gt; и нужное написание. Одна замена на строку.</label><textarea id="dictionary-text" spellcheck="false" rows="4"></textarea><div class="dictionary-actions"><button id="dictionary-save" class="primary">Сохранить словарь</button><button id="dictionary-apply" class="quiet">Применить к тексту</button><button id="dictionary-reset" class="quiet">Вернуть стандартный</button><span id="dictionary-status" role="status" aria-live="polite"></span></div><p class="dictionary-note">Настройки хранятся в этом браузере. Это замены по написанию, а не обучение Яндекса: если термин распознан иначе, добавьте его вариант. Для сравнения можно отключить словарь.</p></div></details>
+    <details class="setup"><summary>Настройка подключения и работа с агентами<span>＋</span></summary><div class="setup-grid"><div><h3>Подключите SpeechKit</h3><p>В Home Assistant заполните <code>yandex_api_key</code> в конфигурации дополнения и перезапустите его. Для локального Docker добавьте <code>YANDEX_API_KEY</code> в <code>.env</code> и пересоздайте контейнер. Ключ хранится только на сервере.</p><a href="https://yandex.cloud/ru/docs/iam/operations/authentication/manage-api-keys" target="_blank" rel="noreferrer">Как получить API-ключ</a></div><div><h3>Диктуйте агенту</h3><p>Команда <code>npm run dictate</code> откроет окно и вернёт текст в терминал. MCP предоставляет инструменты <code>start_dictation</code> и <code>get_dictation</code>. Настройка — в README проекта.</p></div></div></details>
+    </div>
+  </dialog>
+</body>
+</html>

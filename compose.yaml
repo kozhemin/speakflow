@@ -1,0 +1,15 @@
+services:
+  speakflow:
+    build: .
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:3080:3080"
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

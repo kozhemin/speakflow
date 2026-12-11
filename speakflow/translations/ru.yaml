@@ -14,3 +14,12 @@ configuration:
   openrouter_model:
     name: Модель OpenRouter
     description: "Модель с поддержкой структурированного JSON-ответа и отключения рассуждений."
+  standalone_enabled:
+    name: Отдельное окно для Dock
+    description: "Включает HTTPS на порту 3080 без меню Home Assistant. Требует пароль и доверие сертификату на вашем устройстве."
+  standalone_hostname:
+    name: Имя хоста отдельного окна
+    description: "По умолчанию homeassistant.local. Без https:// и порта; это имя должно открывать устройство Home Assistant в вашей сети."
+  standalone_password:
+    name: Пароль отдельного окна
+    description: "Не менее 12 символов. Логин — speakflow. Используется только при standalone_enabled."

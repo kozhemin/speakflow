@@ -8,7 +8,7 @@
 
 [Добавить репозиторий в Home Assistant](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fkozhemin%2Fspeakflow)
 
-Подробные шаги, первая публикация и обновление — в [документации](speakflow/DOCS.md). Для микрофона открывайте Home Assistant по HTTPS. CLI/MCP через Ingress не подключаются; они требуют прежнего локального сервиса. Черновики и словарь с localhost нужно перенести отдельно.
+Подробные шаги, первая публикация и обновление — в [документации](speakflow/DOCS.md). Для отдельного окна без меню HA включите `standalone_enabled` и настройте пароль и доверие сертификату по документации; затем добавьте `https://homeassistant.local:3080/` в Dock. Для микрофона нужен доверенный HTTPS или localhost. CLI/MCP через Ingress не подключаются; они требуют прежнего локального сервиса. Черновики и словарь с localhost нужно перенести отдельно.
 
 ## Запуск
 

@@ -11,7 +11,7 @@ parser.add_argument('output', nargs='?', default=str(project / 'dist/speakflow-a
 output = Path(parser.parse_args().output).expanduser().resolve()
 files = [
     'speakflow/config.yaml', 'Dockerfile', '.dockerignore', 'package.json', 'package-lock.json',
-    'start.mjs', 'server.mjs', 'speechkit.mjs', 'speechkit.proto', 'openrouter.mjs',
+    'start.mjs', 'server.mjs', 'standalone.mjs', 'speechkit.mjs', 'speechkit.proto', 'openrouter.mjs',
     'speakflow/DOCS.md', 'speakflow/CHANGELOG.md', 'speakflow/icon.png',
     'public/index.html', 'public/app.js', 'public/styles.css',
     'public/pcm-worklet.js', 'public/dictionary.js',

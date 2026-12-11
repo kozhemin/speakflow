@@ -239,7 +239,7 @@ async function stop() {
 }
 async function start() {
   if (starting || stopping || recording) return;
-  if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) return notice('Откройте приложение в современном браузере по адресу http://localhost:3080. Микрофон требует localhost или HTTPS.');
+  if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) return notice('Микрофон требует HTTPS с доверенным сертификатом или localhost. Для Home Assistant настройте отдельное окно в настройках SpeakFlow или откройте сам Home Assistant по HTTPS.');
   starting = true;
   update();
   try {
@@ -334,6 +334,18 @@ if (sessionId) {
   } catch (error) { sessionOpen = false; notice(error.message); }
   update();
 }
+try {
+  const setup = await api('./api/standalone');
+  $('standalone-setup').hidden = false;
+  $('standalone-status').textContent = setup.enabled
+    ? `Отдельный адрес: ${setup.url}. Окно открывается без меню Home Assistant.`
+    : 'В конфигурации приложения Home Assistant включите standalone_enabled, задайте standalone_password (не менее 12 символов) и перезапустите SpeakFlow. Имя standalone_hostname по умолчанию — homeassistant.local.';
+  $('standalone-links').hidden = !setup.enabled;
+  if (setup.enabled) {
+    $('standalone-open').href = setup.url;
+    $('standalone-fingerprint').textContent = `Отпечаток SHA-256: ${setup.fingerprint}. Действителен до: ${setup.validTo}.`;
+  }
+} catch { /* Отдельный вход настраивается только в Home Assistant. */ }
 await health();
 setInterval(health, 10_000);
 updateSessionEstimate();

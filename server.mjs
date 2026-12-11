@@ -1,6 +1,8 @@
 import http from 'node:http';
+import https from 'node:https';
 import { readFile } from 'node:fs/promises';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
+import { standalone } from './standalone.mjs';
 import { transcribe } from './speechkit.mjs';
 import { correctTranscript, correctionEnabled, correctionModel } from './openrouter.mjs';
 
@@ -48,28 +50,70 @@ setInterval(() => {
 }, 60_000).unref();
 
 let recognizing = false;
-const server = http.createServer(async (req, res) => {
+const failedLogins = new Map();
+async function handleRequest(req, res, direct = false) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'microphone=(self)');
-  res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors ${homeAssistant ? "'self'" : "'none'"}; base-uri 'none'; form-action 'none'`);
+  res.setHeader('Content-Security-Policy', `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-ancestors ${homeAssistant && !direct ? "'self'" : "'none'"}; base-uri 'none'; form-action 'none'`);
   try {
     const url = new URL(req.url, 'http://localhost');
     // Watchdog Supervisor и Docker healthcheck получают только статус процесса.
-    if (homeAssistant && req.method === 'GET' && url.pathname === '/api/watchdog') {
+    if (homeAssistant && !direct && req.method === 'GET' && url.pathname === '/api/watchdog') {
       return json(res, 200, { ok: true });
     }
     // Локальный сервис не принимает запросы с чужих сайтов, включая DNS rebinding.
-    const host = new URL(`http://${req.headers.host || 'invalid'}`);
-    if (homeAssistant) {
+    const host = new URL(`${direct ? 'https' : 'http'}://${req.headers.host || 'invalid'}`);
+    if (direct) {
+      if (host.hostname !== standalone.hostname) return json(res, 403, { error: 'Используйте имя хоста из настроек SpeakFlow.' });
+      const peer = req.socket.remoteAddress;
+      const now = Date.now();
+      for (const [address, entry] of failedLogins) if (entry.until <= now) failedLogins.delete(address);
+      if (failedLogins.get(peer)?.count >= 8) {
+        res.setHeader('Retry-After', '60');
+        return json(res, 429, { error: 'Слишком много попыток входа. Подождите минуту.' });
+      }
+      const authorization = req.headers.authorization || '';
+      const credentials = authorization.startsWith('Basic ') ? Buffer.from(authorization.slice(6), 'base64').toString('utf8') : '';
+      const separator = credentials.indexOf(':');
+      const username = credentials.slice(0, separator);
+      const password = credentials.slice(separator + 1);
+      const digest = createHash('sha256').update(password).digest();
+      if (separator < 0 || username !== 'speakflow' || !timingSafeEqual(digest, standalone.passwordDigest)) {
+        if (authorization) {
+          if (failedLogins.size >= 256 && !failedLogins.has(peer)) failedLogins.delete(failedLogins.keys().next().value);
+          const entry = failedLogins.get(peer) || { count: 0, until: now + 60_000 };
+          entry.count++;
+          failedLogins.set(peer, entry);
+        }
+        res.setHeader('WWW-Authenticate', 'Basic realm="SpeakFlow", charset="UTF-8"');
+        return json(res, 401, { error: 'Войдите с логином speakflow и паролем из standalone_password.' });
+      }
+      failedLogins.delete(peer);
+    } else if (homeAssistant) {
       // Заголовки прокси доверяем только реальному соединению с Ingress Supervisor.
       const peer = req.socket.remoteAddress?.replace(/^::ffff:/, '');
       if (peer !== '172.30.32.2') return json(res, 403, { error: 'Доступ разрешён только через Home Assistant Ingress.' });
     } else if (!['localhost', '127.0.0.1', '[::1]'].includes(host.hostname) || host.port !== String(port)) {
       return json(res, 403, { error: 'Разрешён только локальный доступ.' });
     }
-    if (!homeAssistant && req.headers.origin && req.headers.origin !== host.origin) {
+    if ((!homeAssistant || direct) && req.headers.origin && req.headers.origin !== host.origin) {
       return json(res, 403, { error: 'Запрос с другого сайта запрещён.' });
+    }
+    if (homeAssistant && req.method === 'GET' && url.pathname === '/api/standalone') {
+      return json(res, 200, standalone ? {
+        enabled: true, hostname: standalone.hostname,
+        url: `https://${standalone.hostname}:3080/`,
+        fingerprint: standalone.fingerprint, validTo: standalone.validTo,
+      } : { enabled: false });
+    }
+    if (homeAssistant && standalone && req.method === 'GET' && url.pathname === '/api/standalone/certificate') {
+      res.writeHead(200, {
+        'Content-Type': 'application/x-x509-ca-cert',
+        'Content-Disposition': 'attachment; filename="speakflow.crt"',
+        'Cache-Control': 'no-store',
+      });
+      return res.end(standalone.cert);
     }
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return json(res, 200, { ok: true, configured: !configError, message: configError, apiVersion: 'v3', punctuation: true, correction: { enabled: correctionEnabled, model: correctionModel } });
@@ -128,8 +172,16 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, error.status || (error instanceof SyntaxError ? 400 : 502), { error: error.status ? error.message : 'Не удалось обработать запрос. Проверьте соединение и повторите отправку.' });
     else res.end();
   }
-});
+}
+const server = http.createServer((req, res) => handleRequest(req, res));
 server.requestTimeout = 60_000;
 server.listen(port, process.env.HOST || '127.0.0.1', () => {
   console.log(`Speakflow: http://localhost:${port} · SpeechKit: ${configError ? 'ожидает настройки' : 'настроен'}`);
 });
+if (standalone) {
+  const directServer = https.createServer({ key: standalone.key, cert: standalone.cert, minVersion: 'TLSv1.2' }, (req, res) => handleRequest(req, res, true));
+  directServer.requestTimeout = 60_000;
+  directServer.listen(3443, '0.0.0.0', () => {
+    console.log(`SpeakFlow: отдельное окно https://${standalone.hostname}:3080/ · логин speakflow`);
+  });
+}

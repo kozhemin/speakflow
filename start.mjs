@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { initializeStandalone } from './standalone.mjs';
 
 // Supervisor хранит настройки в /data; читаем их до отказа от root.
 if (process.env.SPEAKFLOW_HOME_ASSISTANT === '1') {
@@ -15,7 +16,9 @@ if (process.env.SPEAKFLOW_HOME_ASSISTANT === '1') {
       if (typeof options[option] !== 'string') throw new Error('Invalid option');
       process.env[variable] = options[option];
     }
-  } catch {
+    await initializeStandalone(options);
+  } catch (error) {
+    if (error.message.startsWith('standalone_')) console.error(error.message);
     console.error('Не удалось прочитать настройки Home Assistant из /data/options.json. Проверьте конфигурацию дополнения.');
     process.exit(1);
   }
